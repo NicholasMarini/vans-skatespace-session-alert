@@ -5,6 +5,7 @@ when it keeps checking every minute until 1pm. GitHub Actions starts it on a
 schedule (see .github/workflows/check.yml).
 It only sends a link. It never registers for anything.
 """
+
 import json
 import os
 import sys
@@ -65,13 +66,23 @@ def push(title, message, click):
     topic = os.environ.get("NTFY_TOPIC") or TOPIC_FILE.read_text().strip()
     request_json(
         "https://ntfy.sh/",
-        {"topic": topic, "title": title, "message": message, "click": click, "priority": 5},
+        {
+            "topic": topic,
+            "title": title,
+            "message": message,
+            "click": click,
+            "priority": 5,
+        },
     )
 
 
 def alert(event):
     when = start_time(event).strftime("%a %b %-d, %-I:%M %p")
-    push(f"Skate spot open: {when}", f"{event['name']['text']}. Tap to register.", event["url"])
+    push(
+        f"Skate spot open: {when}",
+        f"{event['name']['text']}. Tap to register.",
+        event["url"],
+    )
     print(f"alerted: {when} {event['url']}")
 
 
@@ -91,7 +102,9 @@ def check(state):
     Comparing with the last check covers both new sessions and sold-out ones
     that reopen after a cancellation.
     """
-    wanted = {e["id"]: e for e in fetch_events() if is_wanted(e, datetime.now(timezone.utc))}
+    wanted = {
+        e["id"]: e for e in fetch_events() if is_wanted(e, datetime.now(timezone.utc))
+    }
     state["open"] = [i for i in state["open"] if i in wanted]
     for event_id, event in wanted.items():
         if event_id not in state["open"]:
@@ -108,7 +121,10 @@ def run_once():
     except Exception as error:  # any failure should be counted, not just network ones
         state["failures"] += 1
         if state["failures"] == 1:  # log the start of an outage, not every check
-            print(f"{datetime.now():%Y-%m-%d %H:%M} check failed: {error!r}", file=sys.stderr)
+            print(
+                f"{datetime.now():%Y-%m-%d %H:%M} check failed: {error!r}",
+                file=sys.stderr,
+            )
         if state["failures"] >= FAILURES_BEFORE_WARNING and not state["warned"]:
             try:
                 push(

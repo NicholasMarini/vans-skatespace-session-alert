@@ -15,6 +15,7 @@ Keep it private: anyone who has it can read the alerts or send fake ones.
 - **Check now:** `gh workflow run check.yml`
 - **Pause or resume:** `gh workflow disable check.yml` / `gh workflow enable check.yml`
 - **Tests:** `python3 -m unittest`
+- **Format:** `uvx black .` ([Black](https://black.readthedocs.io), default settings)
 
 `state.json` lists the sessions that were open at the last check. You get one alert per
 session, and another if a sold-out session reopens. If 15 checks in a row fail, you get one warning.

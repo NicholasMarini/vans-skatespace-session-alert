@@ -7,7 +7,13 @@ import skate_alert
 NOW = datetime(2026, 12, 25, 18, tzinfo=timezone.utc)
 
 
-def event(id="1", name="Skate Session 3", local="2099-01-02T19:30:00", utc="2099-01-03T00:30:00Z", available=True):
+def event(
+    id="1",
+    name="Skate Session 3",
+    local="2099-01-02T19:30:00",
+    utc="2099-01-03T00:30:00Z",
+    available=True,
+):
     return {
         "id": id,
         "name": {"text": name},
@@ -34,8 +40,9 @@ class IsWanted(unittest.TestCase):
 
 class Check(unittest.TestCase):
     def run_check(self, state, *events, **push_options):
-        with mock.patch.object(skate_alert, "fetch_events", return_value=events), \
-             mock.patch.object(skate_alert, "push", **push_options) as push:
+        with mock.patch.object(
+            skate_alert, "fetch_events", return_value=events
+        ), mock.patch.object(skate_alert, "push", **push_options) as push:
             skate_alert.check(state)
         return push.call_count
 
@@ -57,10 +64,13 @@ class RunOnce(unittest.TestCase):
     def test_warning_is_retried_until_sent_then_not_repeated(self):
         state = {"open": [], "failures": 0, "warned": False}
         limit = skate_alert.FAILURES_BEFORE_WARNING
-        with mock.patch.object(skate_alert, "load_state", return_value=state), \
-             mock.patch.object(skate_alert, "save_state"), \
-             mock.patch.object(skate_alert, "fetch_events", side_effect=OSError), \
-             mock.patch.object(skate_alert, "push") as push:
+        with mock.patch.object(
+            skate_alert, "load_state", return_value=state
+        ), mock.patch.object(skate_alert, "save_state"), mock.patch.object(
+            skate_alert, "fetch_events", side_effect=OSError
+        ), mock.patch.object(
+            skate_alert, "push"
+        ) as push:
             for _ in range(limit - 1):
                 skate_alert.run_once()
             self.assertEqual(push.call_count, 0)
