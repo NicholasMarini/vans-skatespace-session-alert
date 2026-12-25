@@ -1,0 +1,36 @@
+name: Check sessions
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Twice an hour, away from the busy top of the hour. A run that starts on
+    # Friday between 11am and 1pm New York time keeps checking until 1pm.
+    - cron: "7,37 * * * *"
+
+permissions:
+  contents: write # to save state.json
+
+concurrency:
+  group: check # one at a time, so runs never alert twice or fight over state
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main # a queued run must start from the latest saved state
+      - run: python3 -u skate_alert.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      - name: Save state
+        if: always()
+        run: |
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update session state"
+          git pull --rebase
+          git push
