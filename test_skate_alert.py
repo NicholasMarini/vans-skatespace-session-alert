@@ -60,6 +60,16 @@ class Check(unittest.TestCase):
         self.assertEqual(self.run_check(state, event()), 1)
 
 
+class Alert(unittest.TestCase):
+    def test_opens_checkout_and_offers_event_page(self):
+        with mock.patch.object(skate_alert, "push") as push:
+            skate_alert.alert(event(id="42"))
+        self.assertTrue(push.call_args.args[2].endswith("/checkout-external?eid=42"))
+        self.assertEqual(
+            push.call_args.kwargs["actions"][0]["url"], "https://example.com/42"
+        )
+
+
 class RunOnce(unittest.TestCase):
     def test_warning_is_retried_until_sent_then_not_repeated(self):
         state = {"open": [], "failures": 0, "warned": False}

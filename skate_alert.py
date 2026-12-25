@@ -62,7 +62,7 @@ def is_wanted(event, now):
     )
 
 
-def push(title, message, click):
+def push(title, message, click, **extra):
     topic = os.environ.get("NTFY_TOPIC") or TOPIC_FILE.read_text().strip()
     request_json(
         "https://ntfy.sh/",
@@ -72,16 +72,19 @@ def push(title, message, click):
             "message": message,
             "click": click,
             "priority": 5,
+            **extra,
         },
     )
 
 
 def alert(event):
+    """Tapping the alert opens the ticket screen; a button opens the event page."""
     when = start_time(event).strftime("%a %b %-d, %-I:%M %p")
     push(
         f"Skate spot open: {when}",
         f"{event['name']['text']}. Tap to register.",
-        event["url"],
+        f"https://www.eventbrite.com/checkout-external?eid={event['id']}",
+        actions=[{"action": "view", "label": "Event page", "url": event["url"]}],
     )
     print(f"alerted: {when} {event['url']}")
 

@@ -1,7 +1,7 @@
 # vans-skatespace-session-alert
 
 Sends a phone notification when an adult session starting at 6pm or later has
-spots at Skate Space 198. Tap it to open the Eventbrite page. It never registers for you.
+spots at Skate Space 198. Tap it to open the Eventbrite ticket screen. It never registers for you.
 
 ## How it runs
 GitHub Actions checks at about :07 and :37 every hour (`.github/workflows/check.yml`).
