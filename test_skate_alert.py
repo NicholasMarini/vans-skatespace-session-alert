@@ -19,6 +19,7 @@ def event(
         "name": {"text": name},
         "url": f"https://example.com/{id}",
         "start": {"local": local, "utc": utc},
+        "end": {"local": "2099-01-02T21:00:00"},
         "ticket_availability": {"has_available_tickets": available},
     }
 
@@ -42,7 +43,9 @@ class Check(unittest.TestCase):
     def run_check(self, state, *events, **push_options):
         with mock.patch.object(
             skate_alert, "fetch_events", return_value=events
-        ), mock.patch.object(skate_alert, "push", **push_options) as push:
+        ), mock.patch.object(skate_alert, "share"), mock.patch.object(
+            skate_alert, "push", **push_options
+        ) as push:
             skate_alert.check(state)
         return push.call_count
 
@@ -67,12 +70,26 @@ class Alert(unittest.TestCase):
             skate_alert, "request_json"
         ) as request:
             skate_alert.alert(event(id="42"))
-        url, body = request.call_args.args
+        url, body = request.call_args_list[0].args
         self.assertEqual(url, "https://api.telegram.org/botTOKEN/sendMessage")
         self.assertEqual(body["chat_id"], "7")
         register, page = body["reply_markup"]["inline_keyboard"][0]
         self.assertTrue(register["url"].endswith("/checkout-external?eid=42"))
         self.assertEqual(page["url"], "https://example.com/42")
+
+    def test_invitation_fits_the_copy_button(self):
+        url = "https://www.eventbrite.com/e/skate-session-3-tickets-2006662811487"
+        text = skate_alert.invitation({**event(), "url": url})
+        self.assertIn("Fri Jan 2, 7:30-9:00 PM", text)
+        self.assertTrue(text.endswith(url))
+        self.assertLessEqual(len(text), 256)
+
+    def test_failed_invitation_does_not_fail_the_alert(self):
+        with mock.patch.object(
+            skate_alert, "push", side_effect=[None, OSError]
+        ) as push:
+            skate_alert.alert(event())
+        self.assertEqual(push.call_count, 2)
 
 
 class RequestJson(unittest.TestCase):

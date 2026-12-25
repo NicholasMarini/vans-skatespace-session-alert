@@ -51,7 +51,9 @@ def main():
         )
     skate_alert.push(
         "Skate alerts are connected.",
-        {"Skatepark": f"https://www.eventbrite.com/o/{skate_alert.ORGANIZER}"},
+        skate_alert.link(
+            "Skatepark", f"https://www.eventbrite.com/o/{skate_alert.ORGANIZER}"
+        ),
     )
     print("Done. Check Telegram for a test message.")
 

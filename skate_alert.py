@@ -70,26 +70,55 @@ def telegram_config():
     return config["token"], config["chat_id"]
 
 
-def push(text, buttons):
-    """Send a Telegram message with a row of link buttons, given as {label: url}."""
+def push(text, *buttons, silent=False):
+    """Send a Telegram message with a row of buttons under it."""
     token, chat_id = telegram_config()
-    row = [{"text": label, "url": url} for label, url in buttons.items()]
     request_json(
         f"https://api.telegram.org/bot{token}/sendMessage",
-        {"chat_id": chat_id, "text": text, "reply_markup": {"inline_keyboard": [row]}},
+        {
+            "chat_id": chat_id,
+            "text": text,
+            "disable_notification": silent,
+            "reply_markup": {"inline_keyboard": [buttons]},
+        },
     )
+
+
+def link(label, url):
+    return {"text": label, "url": url}
+
+
+def invitation(event):
+    """Text to forward to friends. Telegram's copy button allows 256 characters."""
+    start = start_time(event)
+    end = datetime.fromisoformat(event["end"]["local"])
+    return (
+        f"Skate session {start:%a %b %-d}, {start:%-I:%M}-{end:%-I:%M %p} at Skate Space 198 "
+        "(198 Randolph St, Brooklyn). Free, but you each need to register: "
+        f"{event['url']}"
+    )
+
+
+def share(event):
+    text = invitation(event)
+    push(text, {"text": "Copy for friends", "copy_text": {"text": text}}, silent=True)
 
 
 def alert(event):
     when = start_time(event).strftime("%a %b %-d, %-I:%M %p")
     push(
         f"Skate spot open: {when}\n{event['name']['text']}",
-        {
-            "Register": f"https://www.eventbrite.com/checkout-external?eid={event['id']}",
-            "Event page": event["url"],
-        },
+        link(
+            "Register",
+            f"https://www.eventbrite.com/checkout-external?eid={event['id']}",
+        ),
+        link("Event page", event["url"]),
     )
     print(f"alerted: {when} {event['url']}")
+    try:
+        share(event)
+    except Exception as error:  # the alert was sent, so don't cause it to repeat
+        print(f"could not send the invitation: {error!r}", file=sys.stderr)
 
 
 def load_state():
@@ -136,7 +165,7 @@ def run_once():
                 push(
                     "Skate alerts have stopped working. "
                     f"The last {state['failures']} checks failed: {error!r}",
-                    {"Eventbrite": f"https://www.eventbrite.com/o/{ORGANIZER}"},
+                    link("Eventbrite", f"https://www.eventbrite.com/o/{ORGANIZER}"),
                 )
                 state["warned"] = True
             except Exception as push_error:  # try again after the next check

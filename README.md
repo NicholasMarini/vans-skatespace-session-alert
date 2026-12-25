@@ -2,6 +2,7 @@
 
 Sends a phone notification when an adult session starting at 6pm or later has
 spots at Skate Space 198. Tap **Register** to open the Eventbrite ticket screen. It never registers for you.
+A second, silent message has an invitation you can copy and send to friends.
 
 ## How it runs
 GitHub Actions checks at about :07 and :37 every hour (`.github/workflows/check.yml`).
