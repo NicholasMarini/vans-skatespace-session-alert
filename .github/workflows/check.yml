@@ -1,4 +1,5 @@
-name: Check sessions
+name: Vans Skatespace session alerts
+run-name: Check for open evening sessions (${{ github.event_name == 'schedule' && 'automatic' || 'manual' }})
 
 on:
   workflow_dispatch:
