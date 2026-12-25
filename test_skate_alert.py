@@ -61,13 +61,27 @@ class Check(unittest.TestCase):
 
 
 class Alert(unittest.TestCase):
-    def test_opens_checkout_and_offers_event_page(self):
-        with mock.patch.object(skate_alert, "push") as push:
+    def test_sends_telegram_message_with_links(self):
+        config = {"TELEGRAM_TOKEN": "TOKEN", "TELEGRAM_CHAT_ID": "7"}
+        with mock.patch.dict(skate_alert.os.environ, config), mock.patch.object(
+            skate_alert, "request_json"
+        ) as request:
             skate_alert.alert(event(id="42"))
-        self.assertTrue(push.call_args.args[2].endswith("/checkout-external?eid=42"))
-        self.assertEqual(
-            push.call_args.kwargs["actions"][0]["url"], "https://example.com/42"
-        )
+        url, body = request.call_args.args
+        self.assertEqual(url, "https://api.telegram.org/botTOKEN/sendMessage")
+        self.assertEqual(body["chat_id"], "7")
+        register, page = body["reply_markup"]["inline_keyboard"][0]
+        self.assertTrue(register["url"].endswith("/checkout-external?eid=42"))
+        self.assertEqual(page["url"], "https://example.com/42")
+
+
+class RequestJson(unittest.TestCase):
+    def test_body_is_labelled_as_json(self):
+        with mock.patch.object(skate_alert.urllib.request, "urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value.read.return_value = b"{}"
+            skate_alert.request_json("https://example.com", {"a": 1})
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.get_header("Content-type"), "application/json")
 
 
 class RunOnce(unittest.TestCase):

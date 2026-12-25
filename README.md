@@ -1,7 +1,7 @@
 # vans-skatespace-session-alert
 
 Sends a phone notification when an adult session starting at 6pm or later has
-spots at Skate Space 198. Tap it to open the Eventbrite ticket screen. It never registers for you.
+spots at Skate Space 198. Tap **Register** to open the Eventbrite ticket screen. It never registers for you.
 
 ## How it runs
 GitHub Actions checks at about :07 and :37 every hour (`.github/workflows/check.yml`).
@@ -9,8 +9,10 @@ A run that starts on a Friday between 11am and 1pm New York time keeps checking 
 minute until 1pm, because sessions usually go up at noon. As of 2026-12-25, all 15
 upcoming sessions had been published on a Friday at 12:00pm New York time.
 
-Alerts go through [ntfy](https://ntfy.sh). The topic name is the repo secret `NTFY_TOPIC`.
-Keep it private: anyone who has it can read the alerts or send fake ones.
+Alerts come from a private Telegram bot. To connect one, create it with
+[@BotFather](https://t.me/BotFather), then run `python3 setup_telegram.py`. It saves the bot
+token and chat ID as the repo secrets `TELEGRAM_TOKEN` and `TELEGRAM_CHAT_ID`, and in
+`telegram.json` on your computer, which Git ignores. Anyone with the token controls the bot.
 
 - **Check now:** `gh workflow run check.yml`
 - **Pause or resume:** `gh workflow disable check.yml` / `gh workflow enable check.yml`

@@ -23,7 +23,8 @@ jobs:
           ref: main # a queued run must start from the latest saved state
       - run: python3 -u skate_alert.py
         env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - name: Save state
         if: always()
         run: |

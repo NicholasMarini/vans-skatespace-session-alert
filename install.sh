@@ -14,8 +14,7 @@ if [[ "${1:-}" == --remove ]]; then
   exit
 fi
 
-# ntfy topics are public to anyone who knows the name, so use an unguessable one.
-[[ -s topic.txt ]] || echo "skate-$(openssl rand -hex 8)" > topic.txt
+[[ -s telegram.json ]] || { echo "Run python3 setup_telegram.py first."; exit 1; }
 
 cat > "$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -32,4 +31,4 @@ cat > "$plist" <<PLIST
 </dict></plist>
 PLIST
 launchctl bootstrap "gui/$UID" "$plist"
-echo "Running. Subscribe to this topic in the ntfy app: $(cat topic.txt)"
+echo "Running."

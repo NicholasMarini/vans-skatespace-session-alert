@@ -27,12 +27,13 @@ EVENTS_URL = (
 )
 HERE = Path(__file__).resolve().parent
 STATE_FILE = HERE / "state.json"
-TOPIC_FILE = HERE / "topic.txt"
+CONFIG_FILE = HERE / "telegram.json"
 
 
 def request_json(url, body=None):
     data = json.dumps(body).encode() if body else None
-    request = urllib.request.Request(url, data, {"User-Agent": "skate-alert/1.0"})
+    headers = {"User-Agent": "skate-alert/1.0", "Content-Type": "application/json"}
+    request = urllib.request.Request(url, data, headers)
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)
 
@@ -62,29 +63,31 @@ def is_wanted(event, now):
     )
 
 
-def push(title, message, click, **extra):
-    topic = os.environ.get("NTFY_TOPIC") or TOPIC_FILE.read_text().strip()
+def telegram_config():
+    if "TELEGRAM_TOKEN" in os.environ:
+        return os.environ["TELEGRAM_TOKEN"], os.environ["TELEGRAM_CHAT_ID"]
+    config = json.loads(CONFIG_FILE.read_text())
+    return config["token"], config["chat_id"]
+
+
+def push(text, buttons):
+    """Send a Telegram message with a row of link buttons, given as {label: url}."""
+    token, chat_id = telegram_config()
+    row = [{"text": label, "url": url} for label, url in buttons.items()]
     request_json(
-        "https://ntfy.sh/",
-        {
-            "topic": topic,
-            "title": title,
-            "message": message,
-            "click": click,
-            "priority": 5,
-            **extra,
-        },
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        {"chat_id": chat_id, "text": text, "reply_markup": {"inline_keyboard": [row]}},
     )
 
 
 def alert(event):
-    """Tapping the alert opens the ticket screen; a button opens the event page."""
     when = start_time(event).strftime("%a %b %-d, %-I:%M %p")
     push(
-        f"Skate spot open: {when}",
-        f"{event['name']['text']}. Tap to register.",
-        f"https://www.eventbrite.com/checkout-external?eid={event['id']}",
-        actions=[{"action": "view", "label": "Event page", "url": event["url"]}],
+        f"Skate spot open: {when}\n{event['name']['text']}",
+        {
+            "Register": f"https://www.eventbrite.com/checkout-external?eid={event['id']}",
+            "Event page": event["url"],
+        },
     )
     print(f"alerted: {when} {event['url']}")
 
@@ -131,9 +134,9 @@ def run_once():
         if state["failures"] >= FAILURES_BEFORE_WARNING and not state["warned"]:
             try:
                 push(
-                    "Skate alerts have stopped working",
+                    "Skate alerts have stopped working. "
                     f"The last {state['failures']} checks failed: {error!r}",
-                    f"https://www.eventbrite.com/o/{ORGANIZER}",
+                    {"Eventbrite": f"https://www.eventbrite.com/o/{ORGANIZER}"},
                 )
                 state["warned"] = True
             except Exception as push_error:  # try again after the next check
